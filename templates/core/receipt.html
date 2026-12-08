@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Donation receipt #{{ donation.pk }} — NeedMatch BD{% endblock %}
+{% block content %}
+<section class="max-w-2xl mx-auto px-5 py-12">
+  <div class="rounded-3xl border border-[#e8e2d4] bg-white p-8 sm:p-10">
+    <div class="flex items-start justify-between gap-4"><div><p class="text-xs font-extrabold tracking-widest text-coral">OFFICIAL DONATION RECEIPT</p><h1 class="mt-2 text-3xl font-extrabold text-forest">Thank you for helping.</h1><p class="mt-2 text-sm text-slate-500">NeedMatch BD · Receipt #{{ donation.pk }}</p></div><div class="rounded-2xl bg-[#eaf4ed] px-4 py-2 text-sm font-extrabold text-leaf">PAID</div></div>
+    <div class="mt-8 border-y border-dashed border-[#deded4] py-6 space-y-4 text-sm">
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Donor</span><b>{{ donation.donor.get_full_name|default:donation.donor.username }}</b></div>
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Supported request</span><b class="text-right">{{ donation.need.title }}</b></div>
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Amount received</span><b class="text-xl text-forest">৳{{ donation.amount|floatformat:2 }}</b></div>
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Transaction ID</span><b class="text-right break-all">{{ donation.tran_id }}</b></div>
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Payment date</span><b>{{ donation.paid_at|date:"d M Y, h:i A" }}</b></div>
+    </div>
+    <p class="mt-6 text-sm leading-6 text-slate-500">This receipt confirms that the payment was validated by the payment gateway and recorded by NeedMatch BD. Keep the transaction ID for your records.</p>
+    <div class="mt-8 flex flex-wrap gap-3 print:hidden"><button onclick="window.print()" class="rounded-full bg-forest px-6 py-3 font-bold text-white">Print receipt</button><a href="{% url 'dashboard' %}" class="rounded-full border border-forest px-6 py-3 font-bold text-forest">Back to dashboard</a></div>
+  </div>
+</section>
+<style>@media print{nav,footer{display:none!important}body{background:white!important}.print\:hidden{display:none!important}section{padding:0!important}.rounded-3xl{border:0!important}}</style>
+{% endblock %}

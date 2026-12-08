@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<section class="max-w-7xl mx-auto px-5 py-14">
+  <p class="text-xs font-extrabold tracking-widest text-coral">COMMUNITY ACTION</p><h1 class="mt-2 text-4xl font-extrabold text-forest">Open volunteer assignments</h1>
+  <p class="mt-3 text-slate-500">Accept an assignment, confirm pickup and upload delivery proof when the resources reach their destination.</p>
+  <div class="mt-8 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% for a in assignments %}<article class="bg-white rounded-3xl p-6 border border-[#e8e2d4] soft-shadow"><div class="flex justify-between"><span class="text-xs font-bold text-leaf">{{ a.need.get_category_display }}</span>{% if a.need.is_emergency %}<span class="text-xs font-bold text-coral">URGENT</span>{% endif %}</div><h2 class="mt-4 text-xl font-extrabold text-forest">{{ a.need.title }}</h2><p class="mt-2 text-sm text-slate-600">{{ a.need.description|truncatechars:130 }}</p><p class="mt-3 text-xs text-slate-500">{{ a.need.district }}{% if a.need.upazila %}, {{ a.need.upazila }}{% endif %}</p><form method="post" action="{% url 'accept_assignment' a.pk %}" class="mt-5">{% csrf_token %}<button class="w-full rounded-full bg-forest text-white px-5 py-3 font-bold">Accept assignment</button></form></article>
+  {% empty %}<div class="col-span-full rounded-3xl bg-white p-10 text-center text-slate-500 border border-[#e8e2d4]">No open assignments right now. Check again soon.</div>{% endfor %}
+  </div>
+</section>{% endblock %}

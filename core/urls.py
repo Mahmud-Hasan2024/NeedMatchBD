@@ -1,0 +1,37 @@
+from django.urls import path
+from django.contrib.auth import views as auth_views
+from . import views
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("needs/", views.need_list, name="need_list"),
+    path("needs/new/", views.need_create, name="need_create"),
+    path("needs/<int:pk>/", views.need_detail, name="need_detail"),
+    path("needs/<int:pk>/donate/", views.donate_money, name="donate_money"),
+    path("needs/<int:pk>/donate-item/", views.donate_item, name="donate_item"),
+    path("emergency/", views.emergency, name="emergency"),
+    path("signup/", views.signup, name="signup"),
+    path("login/", auth_views.LoginView.as_view(template_name="core/login.html"), name="login"),
+    path("password-reset/", auth_views.PasswordResetView.as_view(template_name="core/password_reset.html", email_template_name="core/password_reset_email.txt", subject_template_name="core/password_reset_subject.txt", success_url="/password-reset/done/"), name="password_reset"),
+    path("password-reset/done/", auth_views.PasswordResetDoneView.as_view(template_name="core/password_reset_done.html"), name="password_reset_done"),
+    path("reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(template_name="core/password_reset_confirm.html", success_url="/reset/done/"), name="password_reset_confirm"),
+    path("reset/done/", auth_views.PasswordResetCompleteView.as_view(template_name="core/password_reset_complete.html"), name="password_reset_complete"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("dashboard/", views.dashboard, name="dashboard"),
+    path("notifications/", views.notification_list, name="notifications"),
+    path("notifications/<int:pk>/read/", views.mark_notification_read, name="mark_notification_read"),
+    path("receipts/<int:pk>/", views.donation_receipt, name="donation_receipt"),
+    path("analytics/", views.impact_analytics, name="impact_analytics"),
+    path("analytics/export.csv", views.export_impact_csv, name="export_impact_csv"),
+    path("privacy/", views.privacy_policy, name="privacy_policy"),
+    path("terms/", views.terms_of_use, name="terms_of_use"),
+    path("profile/preferences/", views.profile_preferences, name="profile_preferences"),
+    path("volunteers/", views.volunteer_board, name="volunteer_board"),
+    path("volunteers/<int:pk>/accept/", views.accept_assignment, name="accept_assignment"),
+    path("volunteers/<int:pk>/status/<str:status>/", views.update_assignment_status, name="update_assignment_status"),
+    path("volunteers/<int:pk>/proof/", views.submit_delivery_proof, name="delivery_proof"),
+    path("payments/<int:pk>/success/", views.payment_success, name="payment_success"),
+    path("payments/<int:pk>/fail/", views.payment_fail, name="payment_fail"),
+    path("payments/<int:pk>/cancel/", views.payment_cancel, name="payment_cancel"),
+    path("payments/ipn/", views.payment_ipn, name="payment_ipn"),
+]

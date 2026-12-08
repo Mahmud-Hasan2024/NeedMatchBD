@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-5 py-12">
+  <p class="text-xs font-extrabold tracking-widest text-coral uppercase">Transparent impact</p>
+  <h1 class="mt-2 text-4xl font-extrabold text-forest">{{ title }}</h1>
+  <div class="mt-5"><a href="{% url 'export_impact_csv' %}" class="inline-flex rounded-full border border-forest px-5 py-2.5 text-sm font-bold text-forest">Download my report (CSV) ↓</a></div>
+  <div class="mt-8 grid sm:grid-cols-3 gap-4">
+    <div class="rounded-3xl bg-forest p-6 text-white"><p class="text-sm text-white/70">Verified money raised / given</p><p class="mt-2 text-3xl font-extrabold">৳{{ raised|floatformat:2 }}</p></div>
+    <div class="rounded-3xl bg-white border border-[#e8e2d4] p-6"><p class="text-sm text-slate-500">Successful payments / deliveries</p><p class="mt-2 text-3xl font-extrabold text-forest">{{ payments }}</p></div>
+    <div class="rounded-3xl bg-white border border-[#e8e2d4] p-6"><p class="text-sm text-slate-500">{{ third_label }}</p><p class="mt-2 text-3xl font-extrabold text-forest">{{ needs_supported }}</p></div>
+  </div>
+  {% if show_fulfilled %}<div class="mt-4 rounded-2xl bg-[#f1e8d6] p-5"><p class="text-sm text-slate-500">Fulfilled requests / completed deliveries</p><p class="mt-1 text-2xl font-extrabold text-forest">{{ fulfilled }}</p></div>{% endif %}
+  <div class="mt-10 rounded-3xl border border-[#e8e2d4] bg-white p-6"><h2 class="text-xl font-extrabold text-forest">Recent activity</h2><div class="mt-4 divide-y">
+    {% for item in recent %}<div class="py-4 flex flex-wrap justify-between gap-3 text-sm"><div><b>{{ item.need.title }}</b><p class="text-slate-500">{{ item.created_at|date:"d M Y" }}{% if item.donor %} · {{ item.donor.username }}{% endif %}</p></div><div class="text-right"><b>৳{{ item.amount|floatformat:2 }}</b>{% if item.status == "PAID" %}<p class="text-xs font-bold text-leaf">Verified</p>{% endif %}</div></div>{% empty %}<p class="py-4 text-sm text-slate-500">No activity to display yet.</p>{% endfor %}
+  </div></div>
+</section>
+{% endblock %}
