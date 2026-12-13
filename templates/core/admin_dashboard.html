@@ -16,12 +16,12 @@
   </div>
 
   <div class="mt-8 rounded-3xl bg-white border border-[#e8e2d4] p-6">
-    <div class="flex flex-wrap justify-between items-center gap-3"><div><h2 class="text-xl font-extrabold text-forest">Requests awaiting verification</h2><p class="mt-1 text-sm text-slate-500">New recipient and organization requests appear here until approved or rejected.</p></div><a href="{% url 'admin:core_needrequest_changelist' %}?status__exact=PENDING" class="rounded-full border border-forest px-5 py-2.5 text-sm font-bold text-forest">Manage all requests →</a></div>
+    <div class="flex flex-wrap justify-between items-center gap-3"><div><h2 class="text-xl font-extrabold text-forest">Requests awaiting verification</h2><p class="mt-1 text-sm text-slate-500">New recipient and organization requests appear here until approved or rejected.</p></div><a href="{% url 'admin_requests' %}?status=PENDING" class="rounded-full border border-forest px-5 py-2.5 text-sm font-bold text-forest">Manage all requests →</a></div>
     <div class="mt-5 divide-y divide-[#eee]">
       {% for need in pending_needs %}
         <div class="py-4 flex flex-wrap items-center justify-between gap-3">
           <div><p class="font-bold text-forest">{{ need.title }}</p><p class="mt-1 text-xs text-slate-500">{{ need.get_category_display }} · {{ need.district }} · Submitted by {{ need.created_by.username }} · {{ need.created_at|date:"d M Y, g:i A" }}</p></div>
-          <a href="{% url 'admin:core_needrequest_change' need.pk %}" class="rounded-full bg-gold px-4 py-2 text-sm font-bold text-forest">Review request</a>
+          <a href="{% url 'admin_requests' %}?q={{ need.title|urlencode }}" class="rounded-full bg-gold px-4 py-2 text-sm font-bold text-forest">Review request</a>
         </div>
       {% empty %}
         <p class="py-6 text-sm text-slate-500">There are currently no requests awaiting verification.</p>
@@ -30,10 +30,10 @@
   </div>
 
   <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-    <a href="{% url 'admin:core_profile_changelist' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">Manage user profiles →</a>
-    <a href="{% url 'admin:core_donation_changelist' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">View donations →</a>
-    <a href="{% url 'admin:core_volunteerassignment_changelist' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">Manage volunteer assignments →</a>
-    <a href="{% url 'admin:auth_user_changelist' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">Manage accounts →</a>
+    <a href="{% url 'admin_profiles' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">Manage user profiles →</a>
+    <a href="{% url 'admin_donations' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">View donations →</a>
+    <a href="{% url 'admin_assignments' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">Manage volunteer assignments →</a>
+    <a href="{% url 'admin_accounts' %}" class="rounded-2xl border border-[#e8e2d4] bg-white p-5 font-bold text-forest hover:border-forest">Manage accounts →</a>
   </div>
 </section>
 {% endblock %}

@@ -114,6 +114,104 @@ def dashboard(request):
         })
     return render(request, "core/dashboard.html", context)
 
+
+# Website-native administrator workspace (superusers only).
+def _admin_only(request):
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        messages.error(request, "Administrator access is required.")
+        return False
+    return True
+
+def admin_requests(request):
+    if not _admin_only(request): return redirect("dashboard")
+    qs = NeedRequest.objects.select_related("created_by").all()
+    status = request.GET.get("status", "")
+    q = request.GET.get("q", "").strip()
+    if status in dict(NeedRequest.STATUS): qs = qs.filter(status=status)
+    if q: qs = qs.filter(Q(title__icontains=q) | Q(district__icontains=q) | Q(created_by__username__icontains=q))
+    if request.method == "POST":
+        need = get_object_or_404(NeedRequest, pk=request.POST.get("need_id"))
+        action = request.POST.get("action")
+        if action == "verify" and need.status == "PENDING":
+            need.status = "VERIFIED"; need.save(update_fields=["status", "updated_at"])
+            assignment, created = VolunteerAssignment.objects.get_or_create(need=need, status="OPEN", volunteer__isnull=True)
+            if created: assignment.donations.set(Donation.objects.filter(need=need, donation_type="ITEM", status="PLEDGED"))
+            notify(need.created_by, "Your request is verified", f"Your request '{need.title}' is now visible to the community. Volunteer coordination is open.", f"/needs/{need.pk}/")
+            messages.success(request, "Request approved and published.")
+        elif action == "reject" and need.status == "PENDING":
+            need.status = "REJECTED"; need.save(update_fields=["status", "updated_at"])
+            VolunteerAssignment.objects.filter(need=need, status="OPEN", volunteer__isnull=True).update(status="CANCELLED")
+            notify(need.created_by, "Your request needs attention", f"Your request '{need.title}' was not approved. Please contact the NeedMatch BD team for details.", "/dashboard/")
+            messages.success(request, "Request rejected.")
+        elif action == "fulfill" and need.status == "VERIFIED":
+            need.status = "FULFILLED"; need.save(update_fields=["status", "updated_at"]); messages.success(request, "Request marked fulfilled.")
+        else: messages.error(request, "That action is not available for this request.")
+        return redirect("admin_requests")
+    page_obj = Paginator(qs, 15).get_page(request.GET.get("page"))
+    return render(request, "core/admin_requests.html", {"items": page_obj, "page_obj": page_obj, "status": status, "q": q, "statuses": NeedRequest.STATUS})
+
+def admin_profiles(request):
+    if not _admin_only(request): return redirect("dashboard")
+    qs = Profile.objects.select_related("user").all()
+    q = request.GET.get("q", "").strip(); role = request.GET.get("role", "")
+    if q: qs = qs.filter(Q(user__username__icontains=q) | Q(user__email__icontains=q) | Q(phone__icontains=q))
+    if role in dict(Profile.ROLE_CHOICES): qs = qs.filter(role=role)
+    if request.method == "POST":
+        profile = get_object_or_404(Profile, pk=request.POST.get("profile_id"))
+        new_role = request.POST.get("role")
+        if new_role in dict(Profile.ROLE_CHOICES):
+            profile.role = new_role; profile.is_verified = request.POST.get("is_verified") == "on"; profile.phone = request.POST.get("phone", "")[:30]; profile.district = request.POST.get("district", "")[:100]; profile.save()
+            messages.success(request, f"Profile for {profile.user.username} updated.")
+        else: messages.error(request, "Invalid account role.")
+        return redirect("admin_profiles")
+    page_obj = Paginator(qs, 15).get_page(request.GET.get("page"))
+    return render(request, "core/admin_profiles.html", {"items": page_obj, "page_obj": page_obj, "q": q, "role": role, "roles": Profile.ROLE_CHOICES})
+
+def admin_donations(request):
+    if not _admin_only(request): return redirect("dashboard")
+    qs = Donation.objects.select_related("donor", "need").all()
+    q = request.GET.get("q", "").strip(); status = request.GET.get("status", "")
+    if q: qs = qs.filter(Q(donor__username__icontains=q) | Q(need__title__icontains=q) | Q(tran_id__icontains=q))
+    if status in dict(Donation.STATUSES): qs = qs.filter(status=status)
+    page_obj = Paginator(qs, 20).get_page(request.GET.get("page"))
+    totals = Donation.objects.filter(status="PAID").aggregate(total=Sum("amount"))
+    return render(request, "core/admin_donations.html", {"items": page_obj, "page_obj": page_obj, "q": q, "status": status, "statuses": Donation.STATUSES, "paid_total": totals["total"] or 0})
+
+def admin_assignments(request):
+    if not _admin_only(request): return redirect("dashboard")
+    qs = VolunteerAssignment.objects.select_related("need", "volunteer").prefetch_related("donations").all()
+    q = request.GET.get("q", "").strip(); status = request.GET.get("status", "")
+    if q: qs = qs.filter(Q(need__title__icontains=q) | Q(volunteer__username__icontains=q))
+    if status in dict(VolunteerAssignment.STATUS): qs = qs.filter(status=status)
+    if request.method == "POST":
+        assignment = get_object_or_404(VolunteerAssignment, pk=request.POST.get("assignment_id"))
+        action = request.POST.get("action")
+        if action == "reopen":
+            assignment.status="OPEN"; assignment.volunteer=None; assignment.accepted_at=None; assignment.picked_up_at=None; assignment.delivered_at=None; assignment.save(); messages.success(request, "Assignment reopened.")
+        elif action == "assign":
+            volunteer_id=request.POST.get("volunteer_id")
+            volunteer=get_object_or_404(get_user_model(), pk=volunteer_id, profile__role="VOLUNTEER", profile__is_verified=True, is_active=True)
+            assignment.volunteer=volunteer; assignment.status="ACCEPTED"; assignment.accepted_at=timezone.now(); assignment.save(); notify(volunteer, "A delivery assignment was assigned to you", assignment.need.title, "/volunteers/"); messages.success(request, "Verified volunteer assigned.")
+        else: messages.error(request, "Unknown assignment action.")
+        return redirect("admin_assignments")
+    volunteers = get_user_model().objects.filter(is_active=True, profile__role="VOLUNTEER", profile__is_verified=True).order_by("username")
+    page_obj = Paginator(qs, 15).get_page(request.GET.get("page"))
+    return render(request, "core/admin_assignments.html", {"items": page_obj, "page_obj": page_obj, "q": q, "status": status, "statuses": VolunteerAssignment.STATUS, "volunteers": volunteers})
+
+def admin_accounts(request):
+    if not _admin_only(request): return redirect("dashboard")
+    User = get_user_model(); qs = User.objects.all().order_by("-date_joined")
+    q = request.GET.get("q", "").strip()
+    if q: qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
+    if request.method == "POST":
+        user = get_object_or_404(User, pk=request.POST.get("user_id"))
+        if user.is_superuser: messages.error(request, "This page cannot change superuser account status.")
+        else:
+            user.is_active = request.POST.get("action") == "activate"; user.save(update_fields=["is_active"]); messages.success(request, f"Account {user.username} updated.")
+        return redirect("admin_accounts")
+    page_obj = Paginator(qs, 20).get_page(request.GET.get("page"))
+    return render(request, "core/admin_accounts.html", {"items": page_obj, "page_obj": page_obj, "q": q})
+
 @login_required
 @roles_required("RECIPIENT", "ORGANIZATION")
 def need_create(request):
