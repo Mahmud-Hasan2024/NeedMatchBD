@@ -69,6 +69,21 @@ def signup(request):
 
 @login_required
 def dashboard(request):
+    # Django administrators are separate from the four public account roles.
+    # Check this before creating/reading a donor Profile so superusers receive
+    # an administrator workspace instead of the default Donor dashboard.
+    if request.user.is_superuser:
+        context = {
+            "pending_needs": NeedRequest.objects.filter(status="PENDING").select_related("created_by").order_by("-created_at")[:20],
+            "pending_count": NeedRequest.objects.filter(status="PENDING").count(),
+            "verified_count": NeedRequest.objects.filter(status="VERIFIED").count(),
+            "rejected_count": NeedRequest.objects.filter(status="REJECTED").count(),
+            "user_count": get_user_model().objects.count(),
+            "donation_count": Donation.objects.count(),
+            "unread_notifications": request.user.notifications.filter(is_read=False).count(),
+        }
+        return render(request, "core/admin_dashboard.html", context)
+
     profile, _ = Profile.objects.get_or_create(user=request.user)
     role = profile.role
     context = {"profile": profile, "role": role, "unread_notifications": request.user.notifications.filter(is_read=False).count()}
