@@ -256,11 +256,17 @@ def donate_money(request, pk):
                     donation.gateway_payload = {"sessionkey": payload.get("sessionkey", "")}
                     donation.save(update_fields=["gateway_payload"])
                     return redirect(payload["GatewayPageURL"])
-                except Exception as exc:
+                except Exception:
                     donation.status = "FAILED"
                     donation.gateway_status = "SESSION_ERROR"
                     donation.save(update_fields=["status", "gateway_status"])
-                    messages.error(request, f"Payment setup failed: {exc}")
+
+                    messages.error(
+                        request,
+                        "We couldn't connect to the payment gateway. "
+                        "No successful donation was recorded. Please try again later."
+                    )
+
                     return redirect("need_detail", pk=need.pk)
     else:
         form = MoneyDonationForm()
